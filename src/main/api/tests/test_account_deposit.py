@@ -12,10 +12,10 @@ class TestAccountDeposit:
             create_user_request: CreateUserRequest, db_session: Session):
 
         response_account = api_manager.user_steps.create_user_account(create_user_request)
-        assert response_account.balance == 0
+        assert response_account.balance == 0, "Баланс счета должен быть равен 0"
 
         account_from_db_before = Account.get_account_by_id(db_session, response_account.id)
-        assert account_from_db_before.balance == 0
+        assert account_from_db_before.balance == 0, "Баланс счета в БД должен быть равен 0"
 
         account_deposit_request = AccountDepositRequest(
             accountId=response_account.id, amount=1200)
@@ -23,17 +23,17 @@ class TestAccountDeposit:
             account_deposit_request,
             create_user_request
         )
-        assert response_deposit.balance == 1200
+        assert response_deposit.balance == 1200, "Баланс после пополнения должен быть равен 1200"
 
         account_from_db_after = Account.get_account_by_id(db_session, response_account.id)
-        assert account_from_db_after.balance == 1200
+        assert account_from_db_after.balance == 1200, "Баланс после пополнеия в БД должен быть равен 1200"
 
     def test_user_deposit_invalid(
             self, api_manager: ApiManager,
             create_user_request: CreateUserRequest, db_session: Session):
 
         response_account = api_manager.user_steps.create_user_account(create_user_request)
-        assert response_account.balance == 0
+        assert response_account.balance == 0, "Баланс счета должен быть равен 0"
 
         account_deposit_request = AccountDepositRequest(
             accountId=response_account.id, amount=999)
@@ -46,8 +46,8 @@ class TestAccountDeposit:
             create_user_request
         )
 
-        assert response_get_account_info.balance == 0
+        assert response_get_account_info.balance == 0, "Баланс счета после неуспешного пополнения должен быть равен 0"
 
         account_from_db = Account.get_account_by_id(db_session, response_account.id)
-        assert account_from_db.balance == 0
+        assert account_from_db.balance == 0 , "Баланс счета после неуспешного пополнения в БД должен быть равен 0"
 

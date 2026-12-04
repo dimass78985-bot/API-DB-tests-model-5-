@@ -15,8 +15,9 @@ class TestCreateUser:
             db_session: Session):
         response = api_manager.admin_steps.create_user(random_user_request)
 
-        assert random_user_request.username == response.username
-        assert random_user_request.role == response.role
+        assert random_user_request.username == response.username, 'username в ответе API не совпадает с отправленным username'
+
+        assert random_user_request.role == response.role, 'role в ответе API не совпадает с отправленным role'
 
         user_from_db = User.get_user_by_username(db_session, random_user_request.username)
         assert user_from_db.username == random_user_request.username, 'Созданного пользователя нет в БД'
@@ -41,5 +42,4 @@ class TestCreateUser:
 
         user_from_db = User.get_user_by_username(db_session, create_user_request.username)
 
-        assert user_from_db is None, "Пользователь создан, ошибка"
-
+        assert user_from_db is None, "Пользователь не создан, ошибка"
