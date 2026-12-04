@@ -7,4 +7,5 @@ allure-results/
 allure-report/
 .env
 node_modules/
+users.db
 

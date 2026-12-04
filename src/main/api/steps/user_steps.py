@@ -103,7 +103,7 @@ class UserSteps(BaseSteps):
         CrudRequester(
             RequestSpec.auth_headers(username=create_user_request.username, password=create_user_request.password),
             Endpoint.CREDIT_REPAY,
-            ResponsesSpecs.request_conflict()
+            ResponsesSpecs.request_unprocessable_content()
         ).post(credit_repay_request)
 
     def credit_history(self, create_user_request: CreateUserRequestCredit):
