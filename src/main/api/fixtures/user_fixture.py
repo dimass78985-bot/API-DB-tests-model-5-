@@ -7,6 +7,7 @@ from src.main.api.models.account_deposit_request import AccountDepositRequest
 from src.main.api.models.account_credit_request import AccountCreditRequest
 from src.main.api.db.crud.transaction_crud import TransactionCrudDb
 from src.main.api.db.crud.credit_crud import CreditCrudDb as Credit
+from src.main.api.generators.test_data_generator import TestDataGenerator
 
 
 @pytest.fixture
@@ -69,55 +70,76 @@ def create_account_for_transfer(api_manager, db_session, create_user_request):
         "Начальный баланс счёта отправителя должен быть равен 0"
     assert create_account_to.balance == 0, \
         "Начальный баланс счёта получателя должен быть равен 0"
-
-    account_deposit_request = AccountDepositRequest(accountId=create_account_from.id, amount=3000)
+    deposit_amount_from = RandomModelGenerator.generate_field(AccountDepositRequest, "amount")
+    account_deposit_request = AccountDepositRequest(accountId=create_account_from.id, amount=deposit_amount_from)
+    expected_balance_from = create_account_from.balance + deposit_amount_from
+    deposit_amount_to = RandomModelGenerator.generate_field(AccountDepositRequest, "amount")
+    expected_balance_to = create_account_to.balance + deposit_amount_to
     deposit_from = api_manager.user_steps.account_deposit_valid(account_deposit_request, create_user_request)
-    account_deposit_request = AccountDepositRequest(accountId=create_account_to.id, amount=1000)
+    account_deposit_request = AccountDepositRequest(accountId=create_account_to.id, amount=deposit_amount_to)
     deposit_to = api_manager.user_steps.account_deposit_valid(account_deposit_request, create_user_request)
     account_from_db_after = Account.get_account_by_id(db_session, create_account_from.id)
     account_to_db_after = Account.get_account_by_id(db_session, create_account_to.id)
 
-    assert deposit_from.balance == 3000, \
-        "Баланс счёта отправителя после пополнения по API должен быть равен 3000"
-    assert deposit_to.balance == 1000, \
-        "Баланс счёта получателя после пополнения по API должен быть равен 1000"
+    assert deposit_from.balance == expected_balance_from, \
+        "Баланс счёта получателя в ответе API после перевода не соответствует ожидаемому"
+    assert deposit_to.balance == expected_balance_to, \
+        "Баланс счёта получателя в ответе API после перевода не соответствует ожидаемому"
     assert account_from_db_after is not None, \
         "Счёт отправителя должен существовать в БД после пополнения"
     assert account_to_db_after is not None, \
         "Счёт получателя должен существовать в БД после пополнения"
-    assert account_from_db_after.balance == 3000, \
-        "Баланс счёта отправителя после пополнения в БД должен быть равен 3000"
-    assert account_to_db_after.balance == 1000, \
-        "Баланс счёта получателя после пополнения в БД должен быть равен 1000"
+    assert account_from_db_after.balance == expected_balance_from, \
+        "Баланс счёта получателя в БД после перевода не соответствует ожидаемому"
+    assert account_to_db_after.balance == expected_balance_to, \
+        "Баланс счёта получателя в БД после перевода не соответствует ожидаемому"
 
-    return create_account_from, create_account_to
+    return create_account_from, create_account_to, expected_balance_from, expected_balance_to
 
 
 @pytest.fixture
 def create_credit_for_repay(api_manager, db_session, create_credit_user_request, create_user_account_for_credit):
 
+    credit_term = TestDataGenerator.generate_credit_term()
+    credit_amount = TestDataGenerator.generate_credit_amount()
+
     account_credit_request = AccountCreditRequest(
         accountId=create_user_account_for_credit.id,
-        amount=5000,
-        termMonths=12
+        amount=credit_amount,
+        termMonths=credit_term
     )
-    credit_response = api_manager.user_steps.credit_valid(account_credit_request, create_credit_user_request)
 
-    assert credit_response.amount == 5000, \
-        'Сумма кредита должа быть равна 5000'
+    credit_response = api_manager.user_steps.credit_valid(
+        account_credit_request,
+        create_credit_user_request
+    )
+
+    assert credit_response.amount == credit_amount, \
+        'Сумма кредита в ответе API не совпадает с суммой из запроса'
+
     assert create_user_account_for_credit.id == credit_response.id, \
         'ID счёта в ответе создания счёта не совпадает с ID счёта в ответе оформления кредита'
 
-    transaction_db = TransactionCrudDb.get_transaction_by_account_id(db_session, create_user_account_for_credit.id)
-    credit_db = Credit.get_credit_by_account_id(db_session, create_user_account_for_credit.id)
-    account_db_after = Account.get_account_by_id(db_session, create_user_account_for_credit.id)
+    transaction_db = TransactionCrudDb.get_transaction_by_account_id(
+        db_session, create_user_account_for_credit.id
+    )
+    credit_db = Credit.get_credit_by_account_id(
+        db_session, create_user_account_for_credit.id
+    )
+    account_db_after = Account.get_account_by_id(
+        db_session, create_user_account_for_credit.id
+    )
 
-    assert account_db_after.balance == 5000, \
-        "Баланс счета в БД после получения кредита должен быть равен 5000"
+    assert account_db_after.balance == credit_amount, \
+        "Баланс счёта в БД после получения кредита не совпадает с суммой кредита"
+
     assert transaction_db.to_account_id == credit_db.account_id, \
-        'ID аккаунта транзакции не соответствует ID аккаунту кредита'
-    assert credit_db.balance == -5000, \
-        "Баланс кредита в БД должен быть равен -5000"
-    assert credit_db.term_months == 12, \
-        "Срок кредита должен быть равен 12 месяцев"
-    return credit_response
+        'ID аккаунта транзакции не соответствует ID аккаунта кредита'
+
+    assert credit_db.balance == -credit_amount, \
+        "Баланс кредита в БД после оформления не совпадает с ожидаемым"
+
+    assert credit_db.term_months == credit_term, \
+        "Срок кредита должен быть равен ожидаемому сроку"
+
+    return credit_response, credit_amount, credit_term

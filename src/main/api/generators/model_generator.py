@@ -54,3 +54,27 @@ class RandomModelGenerator:
         elif isinstance(field_type, type):
             return RandomModelGenerator.generate(field_type)
         return None
+
+    @staticmethod
+    def generate_by_rule(annotated_type: type) -> Any:
+        if get_origin(annotated_type) is not Annotated:
+            raise ValueError("Поле должно иметь тип Annotated")
+
+        actual_type, *annotations = get_args(annotated_type)
+
+        for ann in annotations:
+            if isinstance(ann, CreationRule):
+                return RandomModelGenerator._generate_from_regex(
+                    ann.regex, actual_type
+                )
+
+        raise ValueError("Для поля не найден CreationRule")
+
+    @staticmethod
+    def generate_field(model: type, field_name: str) -> Any:
+        type_hints = get_type_hints(model, include_extras=True)
+
+        if field_name not in type_hints:
+            raise ValueError(f"Поле {field_name} не найдено в модели {model.__name__}")
+
+        return RandomModelGenerator.generate_by_rule(type_hints[field_name])

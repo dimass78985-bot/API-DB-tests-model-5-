@@ -1,10 +1,13 @@
 from sqlalchemy.orm import Session
+from typing import get_type_hints
+
 
 from src.main.api.classes.api_manager import ApiManager
 from src.main.api.models.account_deposit_request import AccountDepositRequest
 from src.main.api.db.crud.account_crud import AccountCrudDb as Account
 from src.main.api.models.create_account_response import CreateAccountResponse
 from src.main.api.models.create_user_request import CreateUserRequest
+from src.main.api.generators.model_generator import RandomModelGenerator
 
 
 class TestAccountDeposit:
@@ -13,18 +16,22 @@ class TestAccountDeposit:
             create_user_request: CreateUserRequest, db_session: Session,
             create_user_account: CreateAccountResponse):
 
+        deposit_amount = RandomModelGenerator.generate_field(AccountDepositRequest, "amount")
+
+        expected_balance = create_user_account.balance + deposit_amount
+
         account_deposit_request = AccountDepositRequest(
-            accountId=create_user_account.id, amount=1200)
+            accountId=create_user_account.id, amount=deposit_amount)
         response_deposit = api_manager.user_steps.account_deposit_valid(
             account_deposit_request,
             create_user_request
         )
-        assert response_deposit.balance == 1200, \
-            "Баланс после пополнения должен быть равен 1200"
+        assert response_deposit.balance == expected_balance, \
+            "Баланс после пополнения должен быть равен должен быть равен ожидаемому балансу"
 
         account_from_db_after = Account.get_account_by_id(db_session, create_user_account.id)
-        assert account_from_db_after.balance == 1200, \
-            "Баланс после пополнеия в БД должен быть равен 1200"
+        assert account_from_db_after.balance == expected_balance, \
+            "Баланс после пополнеия в БД должен быть равен ожидаемому балансу"
 
     def test_user_deposit_invalid(
             self, api_manager: ApiManager,
