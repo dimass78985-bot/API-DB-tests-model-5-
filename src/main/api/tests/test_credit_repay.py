@@ -36,11 +36,11 @@ class TestCreditRepay:
         account_db_after = Account.get_account_by_id(db_session, credit_response.id)
 
         assert account_db_after.balance == 0, \
-            "Баланс счета в БД не равен 0"
+            "Баланс счёта в БД после погашения кредита должен быть равен 0"
         assert credit_db.balance == 0, \
-            'Остаток задолжности в БД после погашения не равен 0'
+            "Остаток задолженности по кредиту в БД после погашения должен быть равен 0"
         assert transaction_db.transaction_type == 'credit_repayment', \
-            'Тип транзакции в БД должен быть credit_repayment'
+            "Тип транзакции погашения кредита в БД должен быть credit_repayment"
 
         credit_history_response = api_manager.user_steps.credit_history(create_credit_user_request)
 

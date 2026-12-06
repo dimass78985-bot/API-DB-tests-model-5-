@@ -82,17 +82,17 @@ def create_account_for_transfer(api_manager, db_session, create_user_request):
     account_to_db_after = Account.get_account_by_id(db_session, create_account_to.id)
 
     assert deposit_from.balance == expected_balance_from, \
-        "Баланс счёта получателя в ответе API после перевода не соответствует ожидаемому"
+        "Баланс счёта отправителя в ответе API после пополнения не соответствует ожидаемому"
     assert deposit_to.balance == expected_balance_to, \
-        "Баланс счёта получателя в ответе API после перевода не соответствует ожидаемому"
+        "Баланс счёта получателя в ответе API после пополнения не соответствует ожидаемому"
     assert account_from_db_after is not None, \
         "Счёт отправителя должен существовать в БД после пополнения"
     assert account_to_db_after is not None, \
         "Счёт получателя должен существовать в БД после пополнения"
     assert account_from_db_after.balance == expected_balance_from, \
-        "Баланс счёта получателя в БД после перевода не соответствует ожидаемому"
+        "Баланс счёта отправителя в БД после пополнения не соответствует ожидаемому"
     assert account_to_db_after.balance == expected_balance_to, \
-        "Баланс счёта получателя в БД после перевода не соответствует ожидаемому"
+        "Баланс счёта получателя в БД после пополнения не соответствует ожидаемому"
 
     return create_account_from, create_account_to, expected_balance_from, expected_balance_to
 

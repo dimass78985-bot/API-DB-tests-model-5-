@@ -8,6 +8,10 @@ class TestDataGenerator:
         return random.randint(500, int(balance_from))
 
     @staticmethod
+    def generate_invalid_deposit_amount() -> int:
+        return random.randint(0, 999)
+
+    @staticmethod
     def generate_invalid_transfer_amount() -> int:
         return random.randint(0, 499)
 

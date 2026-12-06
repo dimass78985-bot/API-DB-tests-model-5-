@@ -59,7 +59,7 @@ class TestUserTransfer:
         assert account_db_to is not None, \
             "Счёт получателя не найден в БД после перевода"
         assert account_db_from.balance == expected_balance_from, \
-            "Баланс счёта получателя в БД после перевода не соответствует ожидаемому"
+            "Баланс счёта отправителя в БД после перевода не соответствует ожидаемому"
         assert account_db_to.balance == expected_balance_to, \
             "Баланс счёта получателя в БД после перевода не соответствует ожидаемому"
 

@@ -1,5 +1,4 @@
 from sqlalchemy.orm import Session
-from typing import get_type_hints
 
 
 from src.main.api.classes.api_manager import ApiManager
@@ -8,6 +7,7 @@ from src.main.api.db.crud.account_crud import AccountCrudDb as Account
 from src.main.api.models.create_account_response import CreateAccountResponse
 from src.main.api.models.create_user_request import CreateUserRequest
 from src.main.api.generators.model_generator import RandomModelGenerator
+from src.main.api.generators.test_data_generator import TestDataGenerator
 
 
 class TestAccountDeposit:
@@ -27,18 +27,20 @@ class TestAccountDeposit:
             create_user_request
         )
         assert response_deposit.balance == expected_balance, \
-            "Баланс после пополнения должен быть равен должен быть равен ожидаемому балансу"
+            "Баланс счёта в ответе API после пополнения не соответствует ожидаемому"
 
         account_from_db_after = Account.get_account_by_id(db_session, create_user_account.id)
         assert account_from_db_after.balance == expected_balance, \
-            "Баланс после пополнеия в БД должен быть равен ожидаемому балансу"
+            "Баланс счёта в БД после пополнения не соответствует ожидаемому"
 
     def test_user_deposit_invalid(
             self, api_manager: ApiManager,
             create_user_request: CreateUserRequest, db_session: Session, create_user_account: CreateAccountResponse):
 
+        deposit_amount = TestDataGenerator.generate_invalid_deposit_amount()
+
         account_deposit_request = AccountDepositRequest(
-            accountId=create_user_account.id, amount=999)
+            accountId=create_user_account.id, amount=deposit_amount)
         api_manager.user_steps.account_deposit_invalid(
             account_deposit_request,
             create_user_request
